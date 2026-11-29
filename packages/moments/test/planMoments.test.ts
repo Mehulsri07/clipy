@@ -12,7 +12,7 @@ import {
   type LocalMomentInput,
 } from "../src/index.js";
 import { MAX_COMPLETION_BYTES } from "../src/llm.js";
-import { localPlannerRetry } from "../src/generated/localMomentPlan.js";
+import { isExampleReason, LOCAL_EXAMPLE_REASON, localPlannerRetry } from "../src/generated/localMomentPlan.js";
 import { detectAnnotationSpans, detectFlareSpans } from "../src/generated/keyMomentsCursorContext.js";
 
 // The provider payload for the synthetic flare sample (27 s, see
@@ -224,6 +224,33 @@ describe("model answers that cannot be used", () => {
     expect(err).toBeInstanceOf(LLMError);
     expect((err as Error).message).toBe(MODEL_ERROR.tooLarge);
     expect(requests).toBe(1);
+  });
+
+  it("refuses the prompt's example reason copied back as a caption", async () => {
+    const realDelays = localPlannerRetry.delaysMs;
+    localPlannerRetry.delaysMs = [0, 0];
+    try {
+      // What qwen2.5:3b in Ollama answered: a real timestamp, the example as the reason.
+      const { baseUrl, seen } = await fakeProvider({
+        moments: [{ timestamp_ms: 12_400, reason: "short reason grounded in the transcript" }],
+      });
+      const r = await planMoments(payload(), { provider: { baseUrl, model: "test/model" }, onModelFailure: "rules" });
+      expect(seen.requests).toBe(3);
+      expect(r.planner).toBe("rules");
+      expect(r.modelFallback).toBe("invalid_output");
+      expect(v2(r.plan).some((m) => /short reason grounded/i.test(m.reason))).toBe(false);
+    } finally {
+      localPlannerRetry.delaysMs = realDelays;
+    }
+  });
+
+  it("tells the copied example apart from a real reason", () => {
+    for (const copied of [LOCAL_EXAMPLE_REASON, "Short reason grounded in the transcript.", "SHORT REASON GROUNDED IN THE TRANSCRIPT"]) {
+      expect(isExampleReason(copied), copied).toBe(true);
+    }
+    for (const real of ["The save button does nothing", "short reason grounded in the transcript: the save button", "short reason grounded in the transcript.."]) {
+      expect(isExampleReason(real), real).toBe(false);
+    }
   });
 });
 
