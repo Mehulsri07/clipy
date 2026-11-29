@@ -344,6 +344,10 @@ running on your machine with Ollama or LM Studio.
 | On-device transcription | Nothing: the audio stays on your machine. |
 | A transcription key (OpenAI, Groq, Deepgram, AssemblyAI, ElevenLabs, Gemini or Rev.ai) | The audio goes to that provider, under its terms. |
 
+To run with nothing leaving your machine, follow the
+[fully offline setup](docs/offline.md): Ollama or LM Studio for spoken
+moments, on-device transcription, and how to check it.
+
 ## Contribute
 
 <p align="center">
