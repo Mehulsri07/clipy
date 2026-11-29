@@ -122,6 +122,12 @@ cap-camera-ffmpeg = { git = "https://github.com/CapSoftware/Cap", rev = "52b0acc
 # Camera preview socket (`camera_preview_ws.rs`), the transport Cap uses for
 # its camera window.
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+# Optional open-source transcription models (Settings → Transcription,
+# `transcription_models.rs`). sherpa-onnx is linked in (about 5.6 MB of the
+# DMG); the models themselves download only when the user asks. Same name as
+# the Windows local edition's optional dependency: Cargo refuses one crate
+# under two names once both are enabled (`--features local`).
+clipy-local-stt = { path = "crates/clipy-local-stt", default-features = false, features = ["local", "static"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
